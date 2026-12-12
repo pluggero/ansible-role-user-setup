@@ -38,6 +38,7 @@
   become_method: ansible.builtin.runas
   become_user: SYSTEM
   changed_when: false
+  check_mode: false  # read-only; needed for getent_passwd in check mode
 
 - name: Set fact for Windows user information (getent_passwd equivalent)
   ansible.builtin.set_fact:

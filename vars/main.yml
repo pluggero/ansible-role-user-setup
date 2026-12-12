@@ -1,0 +1,8 @@
+---
+# Internal: authorized_keys lines ("[<options> ]<key>") of the current `user`.
+user_setup_ssh_authorized_key_lines: >-
+  {%- set lines = [] -%}
+  {%- for entry in user.ssh_authorized_keys -%}
+  {%- set _ = lines.append(((entry.options ~ ' ') if entry.options is defined else '') ~ entry.key) -%}
+  {%- endfor -%}
+  {{ lines }}

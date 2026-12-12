@@ -123,58 +123,24 @@
       become_method: ansible.builtin.runas
       become_user: SYSTEM
 
-- name: Manage authorized_keys in exclusive mode
+# CRLF matches what win_lineinfile writes.
+- name: Ensure authorized_keys contains exactly the listed keys (exclusive mode)
+  ansible.windows.win_copy:
+    content: "{{ user_setup_ssh_authorized_key_lines | join('\r\n') ~ '\r\n' }}"
+    dest: "{{ getent_passwd[user.name][5] }}\\{{ user.ssh_directory }}\\authorized_keys"
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: SYSTEM
   when: user.ssh_authorized_keys_exclusive | default(false)
-  block:
-    - name: Create temporary directory for temp file
-      ansible.windows.win_tempfile:
-        state: directory
-        suffix: _ssh_keys
-      register: user_setup_temp_dir
-      become: true
-      become_method: ansible.builtin.runas
-      become_user: SYSTEM
-      changed_when: false
-
-    - name: Build temp authorized_keys file
-      community.windows.win_lineinfile:
-        path: "{{ user_setup_temp_dir.path }}\\authorized_keys"
-        line: "{{ (key_entry.options | default('') ~ ' ' if key_entry.options is defined else '') ~ key_entry.key }}"
-        create: true
-      loop: "{{ user.ssh_authorized_keys }}"
-      loop_control:
-        loop_var: key_entry
-      become: true
-      become_method: ansible.builtin.runas
-      become_user: SYSTEM
-      changed_when: false
-
-    - name: Copy temp file to replace authorized_keys
-      ansible.windows.win_copy:
-        src: "{{ user_setup_temp_dir.path }}\\authorized_keys"
-        dest: "{{ getent_passwd[user.name][5] }}\\{{ user.ssh_directory }}\\authorized_keys"
-        remote_src: true
-      become: true
-      become_method: ansible.builtin.runas
-      become_user: SYSTEM
-
-    - name: Clean up temporary directory
-      ansible.windows.win_file:
-        path: "{{ user_setup_temp_dir.path }}"
-        state: absent
-      become: true
-      become_method: ansible.builtin.runas
-      become_user: SYSTEM
-      changed_when: false
 
 - name: Ensure authorized_keys file is populated (non-exclusive mode)
   community.windows.win_lineinfile:
     path: "{{ getent_passwd[user.name][5] }}\\{{ user.ssh_directory }}\\authorized_keys"
-    line: "{{ (key_entry.options | default('') ~ ' ' if key_entry.options is defined else '') ~ key_entry.key }}"
+    line: "{{ key_line }}"
   become: true
   become_method: ansible.builtin.runas
   become_user: SYSTEM
-  loop: "{{ user.ssh_authorized_keys }}"
+  loop: "{{ user_setup_ssh_authorized_key_lines }}"
   loop_control:
-    loop_var: key_entry
+    loop_var: key_line
   when: not (user.ssh_authorized_keys_exclusive | default(false))

@@ -7,6 +7,23 @@
       The username for user creation is a required argument and should not be empty.
   when: user_setup_users is defined and user_setup_users | length > 0
 
+- name: Assert that SSH authorized keys are single-line entries
+  ansible.builtin.assert:
+    that:
+      - item.1.key is defined
+      - item.1.key is string
+      - item.1.key | trim | length > 0
+      - "'\n' not in item.1.key and '\r' not in item.1.key"
+      - "item.1.options is not defined or (item.1.options is string and '\n' not in item.1.options and '\r' not in item.1.options)"
+    fail_msg: >-
+      Invalid ssh_authorized_keys entry for user {{ item.0.name }}:
+      'key' must be a non-empty string and 'key'/'options' must not contain line breaks.
+    quiet: true
+  loop: "{{ user_setup_users | subelements('ssh_authorized_keys', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}"
+  when: user_setup_users is defined and user_setup_users | length > 0
+
 - name: Set fact for root/Administrator user detection (Windows)
   ansible.builtin.set_fact:
     user_setup_root_users: "{{ user_setup_users | selectattr('name', 'equalto', 'Administrator') | list }}"

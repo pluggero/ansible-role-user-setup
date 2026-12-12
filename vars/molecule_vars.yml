@@ -6,6 +6,8 @@ user_setup_password: "TempSec!Pass#"
 user_setup_password2: "TempPass2!#"
 user_setup_password3: "TempPass3!#"
 user_setup_root_password: "RootTestPass!123"
+# Unlisted key added in side_effect.yml; exclusive mode must remove it.
+user_setup_molecule_stray_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM0lecu1eStrayKeyNotInTheList0000000000000000 stray@molecule"
 user_setup_groups:
   - name: test
     system: false
