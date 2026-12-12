@@ -284,6 +284,17 @@
             - not item.skipped | default(false)
             - item.item.ssh_authorized_keys_exclusive | default(false)
 
+        - name: Assert exclusive mode removed the unlisted key and keeps a trailing newline
+          ansible.builtin.assert:
+            that:
+              - user_setup_molecule_stray_key not in (item.content | b64decode)
+              - "(item.content | b64decode).endswith('\n')"
+            fail_msg: "Exclusive mode failed - unlisted key kept or trailing newline missing for user {{ item.item.name }}"
+          loop: "{{ ssh_keys.results }}"
+          when:
+            - not item.skipped | default(false)
+            - item.item.ssh_authorized_keys_exclusive | default(false)
+
         - name: Check UID 0 user SSH authorized_keys file exists
           ansible.builtin.stat:
             path: "{{ user_setup_home_map[item.name] }}/{{ item.ssh_directory }}/authorized_keys"
@@ -692,6 +703,15 @@
             that:
               - item.stdout.split('\n') | map('trim') | reject('match', '^$') | list | length == item.item.ssh_authorized_keys | length
             fail_msg: "Windows exclusive mode failed - authorized_keys contains more keys than specified for user {{ item.item.name }}"
+          loop: "{{ win_ssh_keys.results }}"
+          when:
+            - not item.skipped | default(false)
+            - item.item.ssh_authorized_keys_exclusive | default(false)
+
+        - name: Assert Windows exclusive mode removed the unlisted key
+          ansible.builtin.assert:
+            that: user_setup_molecule_stray_key not in item.stdout
+            fail_msg: "Windows exclusive mode failed - unlisted key kept for user {{ item.item.name }}"
           loop: "{{ win_ssh_keys.results }}"
           when:
             - not item.skipped | default(false)

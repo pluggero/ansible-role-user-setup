@@ -1,0 +1,62 @@
+---
+- name: Converge in check mode
+  hosts: all
+  gather_facts: true
+  check_mode: true
+
+  vars_files:
+    - ../../vars/molecule_vars.yml
+
+  roles:
+    - role: pluggero.user_setup
+
+- name: Add an unlisted key and re-apply the role
+  hosts: all
+  gather_facts: true
+
+  vars_files:
+    - ../../vars/molecule_vars.yml
+
+  tasks:
+    - name: Add unlisted key (Unix)
+      when: ansible_os_family != 'Windows'
+      block:
+        - name: Get passwd entry of exclusive-mode user
+          ansible.builtin.getent:
+            database: passwd
+            key: "{{ user_setup_user }}"
+
+        - name: Add unlisted key to authorized_keys
+          ansible.builtin.lineinfile:
+            path: "{{ ansible_facts.getent_passwd[user_setup_user][4] }}/.ssh/authorized_keys"
+            line: "{{ user_setup_molecule_stray_key }}"
+          become: true
+          register: user_setup_stray_key_added
+
+    - name: Add unlisted key (Windows)
+      when: ansible_os_family == 'Windows'
+      block:
+        - name: Get profile path of exclusive-mode user
+          ansible.windows.win_shell: |
+            $sid = (Get-LocalUser -Name '{{ user_setup_user }}').SID.Value
+            (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+          register: user_setup_profile_path
+          changed_when: false
+
+        - name: Add unlisted key to authorized_keys
+          community.windows.win_lineinfile:
+            path: "{{ user_setup_profile_path.stdout | trim }}\\.ssh\\authorized_keys"
+            line: "{{ user_setup_molecule_stray_key }}"
+          become: true
+          become_method: ansible.builtin.runas
+          become_user: SYSTEM
+          register: user_setup_stray_key_added
+
+    - name: Assert unlisted key was added
+      ansible.builtin.assert:
+        that: user_setup_stray_key_added is changed
+        fail_msg: "Unlisted key was not added, test would pass trivially"
+
+    - name: Re-apply the role
+      ansible.builtin.include_role:
+        name: pluggero.user_setup
