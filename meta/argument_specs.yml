@@ -1,0 +1,157 @@
+---
+argument_specs:
+  main:
+    short_description: Performs a basic user setup on different Linux distributions, FreeBSD, and Windows.
+    description: >-
+      Manages groups and users (including home directories, passwords, sudo/admin access,
+      SSH authorized_keys, per-user environment variable files, and XDG-style user
+      directories) across Archlinux, Debian, Alpine, FreeBSD, and Windows.
+    options:
+      user_setup_groups:
+        type: list
+        elements: dict
+        required: false
+        default: []
+        description: List of groups to create or remove.
+        options:
+          name:
+            type: str
+            required: true
+            description: Name of the group.
+          system:
+            type: bool
+            required: false
+            default: false
+            description: Whether the group is a system group. Ignored on Windows.
+          state:
+            type: str
+            required: false
+            default: "present"
+            choices:
+              - present
+              - absent
+            description: Whether the group should exist.
+      user_setup_users:
+        type: list
+        elements: dict
+        required: false
+        default: []
+        description: >-
+          List of users to create or remove. The root user (name 'root' on Unix, uid 0,
+          or name 'Administrator' on Windows) cannot be removed and cannot set uid,
+          groups, groups_append, or create_home: false (see tasks/noauto_validate_vars.yml).
+        options:
+          name:
+            type: str
+            required: true
+            description: Username.
+          state:
+            type: str
+            required: false
+            default: "present"
+            choices:
+              - present
+              - absent
+            description: Whether the user should exist.
+          uid:
+            type: int
+            required: false
+            description: Numeric user ID. Not permitted for the root user.
+          shell:
+            type: str
+            required: false
+            description: Login shell. Defaults to the OS/module default when omitted.
+          create_home:
+            type: bool
+            required: false
+            default: true
+            description: Whether to create the user's home directory. Not permitted to be false for the root user.
+          groups:
+            type: list
+            elements: str
+            required: false
+            description: Supplementary groups for the user. Not permitted for the root user.
+          groups_append:
+            type: bool
+            required: false
+            default: false
+            description: Whether to append to existing groups instead of replacing them. Not permitted for the root user.
+          password:
+            type: str
+            required: false
+            no_log: true
+            description: Plaintext password to hash (sha512) and set for the user. Leave unset to not manage the password.
+          password_salt:
+            type: str
+            required: false
+            no_log: true
+            description: Optional fixed salt for idempotent password hashing. Only used on Unix.
+          sudo_access:
+            type: bool
+            required: false
+            default: false
+            description: Grant sudo access (Unix) or add the user to the local Administrators group (Windows).
+          sudo_nopasswd:
+            type: bool
+            required: false
+            default: false
+            description: Grant passwordless sudo. Unix only; has no effect on Windows (UAC handles elevation).
+          user_cannot_change_password:
+            type: bool
+            required: false
+            default: false
+            description: Windows only. Prevent the user from changing their own password.
+          password_never_expires:
+            type: bool
+            required: false
+            default: false
+            description: Windows only. Exempt the user's password from expiry policies.
+          env_var_setup:
+            type: bool
+            required: false
+            default: false
+            description: Whether to create and manage a per-user environment variable file. Unix only.
+          env_var_file:
+            type: str
+            required: false
+            description: Relative path (from the user's home directory) of the environment variable file. Required when env_var_setup is true.
+          user_directories:
+            type: list
+            elements: dict
+            required: false
+            default: []
+            description: XDG-style user directories to create, optionally exposed as environment variables (Unix).
+            options:
+              name:
+                type: str
+                required: true
+                description: Directory path, relative to the user's home directory.
+              env_var:
+                type: str
+                required: true
+                description: Environment variable name to point at this directory. Unix only.
+          ssh_directory:
+            type: str
+            required: false
+            description: Relative path (from the user's home directory) of the SSH directory. Required when ssh_authorized_keys is set.
+          ssh_authorized_keys_exclusive:
+            type: bool
+            required: false
+            default: false
+            description: When true, authorized_keys is replaced entirely with ssh_authorized_keys. When false, entries are appended/updated in place.
+          ssh_authorized_keys:
+            type: list
+            elements: dict
+            required: false
+            default: []
+            description: SSH public keys to add to the user's authorized_keys file.
+            options:
+              key:
+                type: str
+                required: true
+                description: The SSH public key.
+              options:
+                type: str
+                required: false
+                default: ""
+                description: Optional authorized_keys options string (e.g. 'from="...",no-agent-forwarding').
