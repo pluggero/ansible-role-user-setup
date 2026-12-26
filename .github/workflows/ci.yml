@@ -4,6 +4,7 @@ name: CI
   pull_request:
   schedule:
     - cron: "0 7 * * 5"
+  workflow_dispatch:
 
 concurrency:
   group: ansible-roles-ci
@@ -16,7 +17,7 @@ defaults:
 jobs:
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Check out the codebase
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -41,29 +42,29 @@ jobs:
 
   molecule:
     name: Molecule
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: lint
     strategy:
       matrix:
         include:
           - molecule_distro: alpinelinux323
             molecule_os_family: "unix"
-            molecule_box_version: "2026.06.07"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: debian12
             molecule_os_family: "unix"
-            molecule_box_version: "2026.05.17"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: archlinux
             molecule_os_family: "unix"
-            molecule_box_version: "2026.06.14"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: freebsd14
             molecule_os_family: "unix"
-            molecule_box_version: "2026.05.17"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/sh"
             molecule_memory: 4096
           # Windows: vagrant_experimental=none_communicator disables the winssh communicator
@@ -72,7 +73,7 @@ jobs:
           # SSH readiness polling instead.
           - molecule_distro: windows11
             molecule_os_family: "windows"
-            molecule_box_version: "2026.05.22"
+            molecule_box_version: "2026.12.20"
             molecule_shell: "powershell"
             molecule_memory: 4096
             molecule_vm_communicator: ":none"
@@ -81,13 +82,15 @@ jobs:
     env:
       VBOX_VERSION: "7.2.6"
       VBOX_DEB_DISTRO: "Ubuntu"
-      VBOX_DEB_CODENAME: "noble"
 
     steps:
       - name: Check out the codebase
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
           path: "pluggero.user_setup"
+
+      - name: Detect runner codename
+        run: echo "VBOX_DEB_CODENAME=$(lsb_release -cs)" >> $GITHUB_ENV
 
       - name: Set up Python 3
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -207,10 +210,12 @@ jobs:
           MOLECULE_VM_COMMUNICATOR: ${{ matrix.molecule_vm_communicator }}
           VAGRANT_EXPERIMENTAL: ${{ matrix.vagrant_experimental }}
           MOLECULE_OS_FAMILY: ${{ matrix.molecule_os_family }}
+          VAGRANT_BOX_S3_BUCKET: ${{ vars.VAGRANT_BOX_S3_BUCKET }}
+          VAGRANT_BOX_S3_ENDPOINT: ${{ vars.VAGRANT_BOX_S3_ENDPOINT }}
 
   status-check:
     name: Status Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [lint, molecule]
     if: always()
     defaults:
