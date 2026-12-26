@@ -49,22 +49,22 @@ jobs:
         include:
           - molecule_distro: alpinelinux323
             molecule_os_family: "unix"
-            molecule_box_version: "2026.06.07"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: debian12
             molecule_os_family: "unix"
-            molecule_box_version: "2026.05.17"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: archlinux
             molecule_os_family: "unix"
-            molecule_box_version: "2026.06.14"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/bash"
             molecule_memory: 4096
           - molecule_distro: freebsd14
             molecule_os_family: "unix"
-            molecule_box_version: "2026.05.17"
+            molecule_box_version: "2026.11.22"
             molecule_shell: "/bin/sh"
             molecule_memory: 4096
           # Windows: vagrant_experimental=none_communicator disables the winssh communicator
@@ -73,7 +73,7 @@ jobs:
           # SSH readiness polling instead.
           - molecule_distro: windows11
             molecule_os_family: "windows"
-            molecule_box_version: "2026.05.22"
+            molecule_box_version: "2026.12.20"
             molecule_shell: "powershell"
             molecule_memory: 4096
             molecule_vm_communicator: ":none"

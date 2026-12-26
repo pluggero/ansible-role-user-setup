@@ -7,7 +7,7 @@ driver:
 platforms:
   - name: instance
     box: "${MOLECULE_DISTRO:-debian12}-ansible"
-    box_version: "${MOLECULE_BOX_VERSION:-2026.05.17}"
+    box_version: "${MOLECULE_BOX_VERSION:-2026.11.22}"
     box_url: "${VAGRANT_BOX_S3_ENDPOINT}/${VAGRANT_BOX_S3_BUCKET}/${MOLECULE_DISTRO:-debian12}-ansible/metadata.json"
     memory: ${MOLECULE_MEMORY:-4096}
     config_options:
